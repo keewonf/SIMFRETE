@@ -1,0 +1,18 @@
+{
+  "name": "simfrete",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Desafio 1 SIMFRETE",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx index.ts",
+    "build": "tsc"
+  },
+  "author": "Lucas Moura",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^26.0.1",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3"
+  }
+}
