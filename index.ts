@@ -1,68 +1,85 @@
 import path from "node:path";
 import fs from "node:fs/promises";
 
-// Type for a city CEP range from the list.txt file
 type City = {
   city: string;
   startCEP: string;
   endCEP: string;
 };
 
-// Use path to make list.txt an absolute file path
 const LIST_FILE = path.resolve("list.txt");
 
-// Read the input file as a UTF-8 string
-const fileContent = await fs.readFile(LIST_FILE, "utf-8");
+const file = await readFile(LIST_FILE);
+const fileLines = parseFileLines(file);
+const cityRanges = parseCityRanges(fileLines);
+const searchedCEP = extractSearchedCEP(fileLines);
 
-// Split fileContent into lines and remove extra whitespace
-const fileLines = fileContent
-  .split("\n")
-  .map((line) => line.trim())
-  .filter((line) => line !== "");
+console.log(
+  `O CEP procurado pertence à cidade: ${findCityByCEP(cityRanges, searchedCEP)}`,
+);
 
-const cityRanges: City[] = [];
-
-const separatorIndex = fileLines.indexOf("--");
-
-if (separatorIndex === -1) {
-  throw new Error("Separator '--' not found.");
+// Functions
+async function readFile(file: string): Promise<string> {
+  return fs.readFile(file, "utf-8");
 }
 
-const searchedCep = fileLines[separatorIndex + 1];
-
-for (const line of fileLines) {
-  if (line === "--") {
-    break;
-  }
-
-  const [city, startCEP, endCEP] = line.split(",");
-
-  if (!city || !startCEP || !endCEP) {
-    continue;
-  }
-
-  cityRanges.push({
-    city,
-    startCEP,
-    endCEP,
-  });
+function parseFileLines(file: string): string[] {
+  return file
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
 }
 
-function findCityByCEP(CEP: string) {
+function parseCityRanges(lines: string[]): City[] {
+  const cityRanges: City[] = [];
+
+  for (const line of lines) {
+    if (line === "--") {
+      break;
+    }
+
+    const [city, startCEP, endCEP] = line.split(",");
+
+    if (!city || !startCEP || !endCEP) {
+      continue;
+    }
+
+    cityRanges.push({
+      city,
+      startCEP,
+      endCEP,
+    });
+  }
+  return cityRanges;
+}
+
+function extractSearchedCEP(lines: string[]): string {
+  const separatorIndex = lines.indexOf("--");
+
+  if (separatorIndex === -1) {
+    throw new Error("Separator '--' not found.");
+  }
+
+  const searchedCEP = lines[separatorIndex + 1];
+
+  if (!searchedCEP) {
+    throw new Error("CEP not found after separator.");
+  }
+
+  return searchedCEP;
+}
+
+function findCityByCEP(cities: City[], CEP: string) {
   if (!CEP) {
     throw new Error("CEP não informado");
   }
 
   const cepNumber = Number(CEP);
 
-  const foundCity = cityRanges.find((city) => {
-    if (
-      cepNumber >= Number(city.startCEP) &&
-      cepNumber <= Number(city.endCEP)
-    ) {
-      return city;
-    }
-  });
+  const foundCity = cities.find(
+    (city) =>
+      cepNumber >= Number(city.startCEP) && cepNumber <= Number(city.endCEP),
+  );
 
   if (!foundCity) {
     throw new Error("Cidade não encontrada");
@@ -70,5 +87,3 @@ function findCityByCEP(CEP: string) {
 
   return foundCity.city;
 }
-
-console.log(`O CEP procurado pertence à cidade: ${findCityByCEP(searchedCep)}`);
